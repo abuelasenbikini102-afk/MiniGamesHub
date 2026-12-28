@@ -10,18 +10,21 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: 1
         run: |
-          sudo apt-get update && sudo apt-get install -y clang lld
+          sudo apt-get update -qq && sudo apt-get install -y -qq clang lld
           gh release download -R OpenOrbis/OpenOrbis-PS4-Toolchain -p '*.tar.gz' -D dl
           mkdir tc && for f in dl/*.tar.gz; do tar -xzf "$f" -C tc; done
           export OO_PS4_TOOLCHAIN=$(dirname "$(find "$PWD/tc" -name link.x | head -1)")
-          unzip -o MiniGamesHub.zip -d juego
-          cp -r "$OO_PS4_TOOLCHAIN/samples/hello_world" work
-          mkdir hello_world_build && mv work hello_world_build/hello_world
-          cd hello_world_build/hello_world
+          mkdir juego
+          if [ -d src ]; then cp -r src juego/; else unzip -o "$(ls -t *.zip | head -1)" -d juego; fi
+          mkdir build && cp -r "$OO_PS4_TOOLCHAIN/samples/hello_world" build/
+          cd build/hello_world
           rm hello_world/main.cpp
           cp -r ../../juego/src/. hello_world/
-          make TITLE='Mini Games Hub' TITLE_ID=MGHB00001 CONTENT_ID=IV0000-MGHB00001_00-MINIGAMESHUB0000 LIBS='-lc -lkernel -lc++ -lSceVideoOut -lScePad -lSceUserService'
+          make TITLE='Mini Games Hub' TITLE_ID=MGHB00001 CONTENT_ID=IV0000-MGHB00001_00-MINIGAMESHUB0000 LIBS='-lc -lkernel -lc++ -lSceVideoOut -lScePad -lSceUserService' || test -f pkg.gp4
+          sudo rm -f *.pkg
+          docker run --rm -v "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" -w "$PWD" ubuntu:20.04 bash -c "apt-get update -qq && apt-get install -y -qq libssl1.1 libicu66 >/dev/null && $OO_PS4_TOOLCHAIN/bin/linux/PkgTool.Core pkg_build pkg.gp4 ."
       - uses: actions/upload-artifact@v4
         with:
           name: pkg
-          path: hello_world_build/hello_world/*.pkg
+          path: build/hello_world/*.pkg
+          if-no-files-found: error
