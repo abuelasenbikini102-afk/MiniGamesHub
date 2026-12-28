@@ -5,10 +5,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: OpenOrbis/OpenOrbis-PS4-Toolchain
+          path: oo
       - name: compilar
         run: |
-          docker run --rm -w /workspace -v "$PWD":/workspace openorbisofficial/toolchain:latest bash -c 'cp -r $OO_PS4_TOOLCHAIN/samples/hello_world . && cd hello_world && ls -R && cat Makefile && make && PkgTool.Core pkg_build pkg/pkg.gp4 .'
+          docker run --rm -w /workspace -v "$PWD":/workspace openorbisofficial/toolchain:latest bash -c 'ls $OO_PS4_TOOLCHAIN; cp -r oo/samples samples && cd samples/hello_world && ls -R && cat Makefile && make && PkgTool.Core pkg_build pkg/pkg.gp4 .'
       - uses: actions/upload-artifact@v4
         with:
           name: pkg
-          path: hello_world/*.pkg
+          path: samples/hello_world/*.pkg
